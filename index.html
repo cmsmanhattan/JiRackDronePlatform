@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X690 long-endurance flocking quadcopter</title>
+<meta name="description" content="A 690 mm quadcopter with one smooth skin, 43 minutes of estimated hover time and flock behavior learned from pigeons. Design, renders, MuJoCo simulation and results.">
+<meta property="og:title" content="X690: a long-endurance flocking quadcopter">
+<meta property="og:description" content="One smooth skin, about 43 minutes of hover, and a flock that flies by bird rules.">
+<meta property="og:image" content="images/hero.png">
+<meta name="author" content="Konstantin Grabko">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5f78'/%3E%3Cpath d='M8 8l16 16M24 8L8 24' stroke='white' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='8' r='3.4' fill='none' stroke='white' stroke-width='1.6'/%3E%3Ccircle cx='24' cy='8' r='3.4' fill='none' stroke='white' stroke-width='1.6'/%3E%3Ccircle cx='8' cy='24' r='3.4' fill='none' stroke='white' stroke-width='1.6'/%3E%3Ccircle cx='24' cy='24' r='3.4' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>
+/* Archivo by Omnibus-Type, SIL Open Font License 1.1 (fonts/OFL.txt) */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("fonts/archivo-variable.woff2") format("woff2-variations"), url("fonts/archivo-variable.woff2") format("woff2");
+}
+:root {
+  --sky: #e9eef2;
+  --cloud: #ffffff;
+  --slate: #1d2a35;
+  --mist: #56677a;
+  --rule: #c9d3dc;
+  --rain: #1f5f78;
+  --rain-soft: #d5e6ed;
+  --neck: #6a4f93;
+  --old: #9aa7b3;
+  --code-bg: #dfe6ec;
+  --on-rain: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sky: #141d25;
+    --cloud: #1c2732;
+    --slate: #e4ebf1;
+    --mist: #9fb0bf;
+    --rule: #2e3c49;
+    --rain: #6cb8d3;
+    --rain-soft: #1f3a48;
+    --neck: #b49ade;
+    --old: #5c6b78;
+    --code-bg: #22303c;
+    --on-rain: #0e1820;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sky: #141d25; --cloud: #1c2732; --slate: #e4ebf1; --mist: #9fb0bf; --rule: #2e3c49;
+  --rain: #6cb8d3; --rain-soft: #1f3a48; --neck: #b49ade; --old: #5c6b78; --code-bg: #22303c;
+  --on-rain: #0e1820;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--slate);
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variation-settings: "wdth" 100;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+img, video { display: block; max-width: 100%; height: auto; }
+a { color: var(--rain); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--rain); outline-offset: 3px; border-radius: 2px; }
+
+.wrap { width: min(1160px, 100% - 32px); margin-inline: auto; }
+.prose { max-width: 66ch; }
+
+/* ---------- hero ---------- */
+.hero { padding: clamp(28px, 6vw, 72px) 0 0; }
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(20px, 4vw, 56px);
+  align-items: center;
+}
+.wordmark {
+  margin: 0;
+  font-variation-settings: "wdth" 125;
+  font-weight: 860;
+  font-size: clamp(4.2rem, 9vw, 7.4rem);
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  color: var(--slate);
+}
+.lede {
+  margin: 22px 0 0;
+  font-size: clamp(1.2rem, 2.1vw, 1.5rem);
+  line-height: 1.38;
+  font-variation-settings: "wdth" 92;
+  max-width: 30ch;
+}
+.byline { margin: 14px 0 0; color: var(--mist); font-size: 0.98rem; }
+.jump { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 26px 0 0; padding: 0; list-style: none; }
+.jump a { font-weight: 600; }
+.hero-img { border-radius: 10px; overflow: hidden; background: var(--cloud); }
+
+/* ---------- flight-time strip: the one bold element ---------- */
+.endurance { margin: clamp(36px, 6vw, 64px) 0 0; padding: 26px 0 10px; border-top: 2px solid var(--slate); }
+.endurance h2 { margin: 0 0 4px; }
+.endurance .sub { margin: 0 0 22px; color: var(--mist); max-width: 66ch; }
+.strip { --max: 45; position: relative; padding-bottom: 30px; }
+.lane {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 12px;
+}
+.lane-name { font-variation-settings: "wdth" 112; font-weight: 750; font-size: 1.15rem; }
+.track { position: relative; height: 44px; }
+.bar {
+  position: absolute; inset: 0 auto 0 0;
+  width: calc(var(--min) / var(--max) * 100%);
+  border-radius: 0 22px 22px 0;
+  background: var(--rain);
+  transform-origin: left center;
+  animation: fly 1.6s cubic-bezier(.2,.7,.2,1) both;
+}
+.lane.old .bar { background: var(--old); animation-duration: .8s; }
+.bar-label {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  left: calc(var(--min) / var(--max) * 100% + 12px);
+  font-weight: 700; font-size: 1.15rem; white-space: nowrap;
+}
+.lane.new .bar-label { left: auto; right: calc(100% - var(--min) / var(--max) * 100% + 14px); color: var(--on-rain); }
+.axis {
+  position: absolute; left: calc(5.5rem + 14px); right: 0; bottom: 0; height: 100%;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px calc(100% / 9));
+  background-size: 100% calc(100% - 26px);
+  background-repeat: no-repeat;
+  z-index: -1;
+}
+.ticks {
+  position: absolute; left: calc(5.5rem + 14px); right: 0; bottom: 0;
+  display: grid; grid-template-columns: repeat(9, 1fr);
+  font-size: 0.85rem; color: var(--mist);
+}
+.ticks span { padding-left: 4px; }
+.strip-wrap { position: relative; isolation: isolate; }
+@keyframes fly { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- sections ---------- */
+section.block { padding: clamp(48px, 8vw, 96px) 0 0; }
+h2 {
+  font-variation-settings: "wdth" 112;
+  font-weight: 780;
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 0 0 16px;
+}
+h3 { font-variation-settings: "wdth" 106; font-weight: 700; font-size: 1.2rem; margin: 28px 0 8px; }
+p { margin: 0 0 14px; }
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: start;
+}
+figure { margin: 0; }
+figure img, figure video { border-radius: 8px; background: var(--cloud); }
+figcaption { margin-top: 8px; font-size: 0.92rem; color: var(--mist); }
+.wide { margin-top: 28px; }
+ul.facts { margin: 6px 0 0; padding: 0; list-style: none; }
+ul.facts li { padding: 9px 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 11rem 1fr; gap: 12px; }
+ul.facts li b { font-weight: 650; }
+
+/* flock videos: one large, two smaller */
+.videos { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 28px; }
+.videos .side { display: grid; gap: 16px; align-content: start; }
+.flock-note { border-left: 4px solid var(--neck); padding: 2px 0 2px 16px; margin: 22px 0 0; max-width: 66ch; }
+
+/* tables */
+.table-scroll { overflow-x: auto; margin: 18px 0 0; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 0.98rem; }
+caption { text-align: left; font-weight: 700; padding: 0 0 8px; font-variation-settings: "wdth" 106; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-weight: 650; color: var(--mist); border-bottom: 2px solid var(--slate); }
+td.num, th.num { font-variant-numeric: tabular-nums; }
+.hl { color: var(--rain); font-weight: 700; }
+
+pre.cmd { max-width: 980px; }
+pre {
+  background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+  font-size: 0.9rem; line-height: 1.5; margin: 12px 0 16px;
+}
+code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+p code, li code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+
+.files { margin: 14px 0 0; padding: 0; list-style: none; max-width: 72ch; }
+.files li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.files a { font-weight: 650; }
+.files span { display: block; color: var(--mist); font-size: 0.96rem; }
+
+.status { background: var(--rain-soft); border-radius: 10px; padding: 20px 22px; margin-top: 26px; max-width: 72ch; }
+.status p:last-child { margin-bottom: 0; }
+
+footer { margin-top: clamp(56px, 9vw, 110px); padding: 26px 0 40px; border-top: 1px solid var(--rule); color: var(--mist); font-size: 0.95rem; }
+
+@media (max-width: 860px) {
+  .hero-grid, .split, .videos { grid-template-columns: 1fr; }
+  .lede { max-width: none; }
+  ul.facts li { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (max-width: 520px) {
+  .lane { grid-template-columns: 3.6rem minmax(0, 1fr); gap: 10px; }
+  .axis, .ticks { left: calc(3.6rem + 10px); }
+  .ticks span:nth-child(even) { visibility: hidden; }
+  .lane-name, .bar-label { font-size: 1rem; }
+  .unit { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <h1 class="wordmark">X690</h1>
+        <p class="lede">A quadcopter that stays up for about 43 minutes, flies through rain, and moves in a flock the way pigeons do.</p>
+        <p class="byline">Designed by Konstantin Grabko. Design and simulation stage, 2026.</p>
+        <ul class="jump">
+          <li><a href="#flock">Watch the flock</a></li>
+          <li><a href="article/one_smooth_skin_article_en.pdf">Read the article (PDF)</a></li>
+          <li><a href="#try">Run the simulation</a></li>
+        </ul>
+      </div>
+      <figure class="hero-img">
+        <img src="images/hero.png" width="1800" height="1100" alt="Rendering of the X690: a white streamlined quadcopter with a rounded body, four slim arms ending in motor pods, a GPS dome on a mast and skis with wheels.">
+      </figure>
+    </div>
+
+    <div class="endurance" aria-labelledby="endurance-h">
+      <h2 id="endurance-h">Five times longer in the air</h2>
+      <p class="sub">The earlier design, an X500-class frame on 10-inch props and a LiPo pack, came out at 8 to 9 minutes of hover. The X690 gets its time from a wider frame, 18-inch props and a Li-ion pack.</p>
+      <div class="strip-wrap">
+        <div class="strip" role="img" aria-label="Hover time: X500 8 to 9 minutes, X690 about 43 minutes, on a scale from 0 to 45 minutes.">
+          <div class="lane old" style="--min: 8.5">
+            <span class="lane-name">X500</span>
+            <div class="track"><div class="bar"></div><span class="bar-label">8–9 min</span></div>
+          </div>
+          <div class="lane new" style="--min: 43">
+            <span class="lane-name">X690</span>
+            <div class="track"><div class="bar"></div><span class="bar-label">43 min</span></div>
+          </div>
+          <div class="axis" aria-hidden="true"></div>
+          <div class="ticks" aria-hidden="true">
+            <span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span><span>35</span><span>40<span class="unit"> min</span></span>
+          </div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:14px">Both figures are estimates from motor and prop bench data. With drag losses and wind the X690 comes to about 39 minutes. The first flight log will give the real number.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="block" id="skin" aria-labelledby="skin-h">
+    <div class="wrap">
+      <div class="split">
+        <div class="prose">
+          <h2 id="skin-h">One smooth skin</h2>
+          <p>Most hobby drones are a bare frame with parts bolted on. The X690 is wrapped in a single streamlined surface: the body is a flattened ellipsoid, and the arms, motor pods, legs and battery pod grow out of it without corners. The surface is then cut into panels that fit a home 3D printer.</p>
+          <p>The skin is shaped so that water runs off rather than in. Vents have small labyrinths behind them, seams overlap like roof tiles, and the low points have drain holes. It is not waterproof, but it is meant to keep flying in rain.</p>
+          <p>The GPS sits under a dome made of plain plastic, so the satellite signal passes through.</p>
+        </div>
+        <figure>
+          <img src="images/front_view.png" width="1800" height="1100" loading="lazy" alt="Front view of the X690: arms grow out of the rounded body into motor pods, two faired legs come down to skis with wheels.">
+          <figcaption>Front view. The props are drawn as translucent discs.</figcaption>
+        </figure>
+      </div>
+      <figure class="wide">
+        <img src="images/assembly_fairings.png" width="1800" height="1250" loading="lazy" alt="Labeled rendering of the skin: GPS dome, canopy, arm fairings, motor pod, battery pod, leg fairing, faired brace, skid tips and wheel pods, with an inset view from below.">
+        <figcaption>The skin and what each part does. The inset shows the battery pod from below; it comes off downward.</figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="images/assembly.png" width="1800" height="1250" loading="lazy" alt="Labeled rendering of the frame with the skin removed: printed center plates, carbon fiber arms, motor mounts, battery tray, landing struts with shock absorbers, wheels.">
+        <figcaption>Under the skin: printed center plates, carbon fiber arms, a battery tray and telescopic landing struts with oil shock absorbers.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="block" id="endurance" aria-labelledby="long-h">
+    <div class="wrap">
+      <div class="split">
+        <div class="prose">
+          <h2 id="long-h">Built for long flights</h2>
+          <p>Hover power drops as prop area grows. For the same thrust, an 18-inch prop pushes about three times more air than a 10-inch one, but more slowly, and that costs less energy. On this drone the 10-inch props gave about 7 grams of thrust per watt; the 18-inch props give about 11.</p>
+          <p>Li-ion cells store about 250 Wh per kilogram against about 170 for LiPo, and they deliver enough current for slow, large props. The battery is a third of the drone's mass, on purpose.</p>
+          <p>Several motor, prop, frame and battery combinations were compared. The 18-inch setup was chosen because it keeps enough spare thrust for wind and rain even at the end of the pack.</p>
+        </div>
+        <div>
+          <ul class="facts" aria-label="Key figures">
+            <li><b>Frame</b><span>690 mm motor to motor</span></li>
+            <li><b>Motors and props</b><span>T-Motor MN5006 KV300, 18 × 6.1 inch carbon props</span></li>
+            <li><b>Battery</b><span>Li-ion 6S3P, eighteen 21700 cells, 324 Wh</span></li>
+            <li><b>Mass</b><span>about 3.9 kg ready to fly</span></li>
+            <li><b>Thrust to weight</b><span>2.7 at mid-discharge, 2.1 at the end</span></li>
+            <li><b>Hover power</b><span>about 380 W</span></li>
+            <li><b>Onboard computer</b><span>NVIDIA Jetson, plus a Pixhawk flight controller running PX4</span></li>
+          </ul>
+          <figure class="wide">
+            <img src="images/motor_closeup.png" width="2000" height="760" loading="lazy" alt="Cutaway of an arm: the motor sits on a printed mount at the end of a carbon tube, and the speed controller lies inside the arm fairing.">
+            <figcaption>The speed controller rides inside the arm fairing, in the prop's airflow.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="flock" aria-labelledby="flock-h">
+    <div class="wrap">
+      <div class="prose">
+        <h2 id="flock-h">Flies like a flock of pigeons</h2>
+        <p>Each drone looks only at its seven nearest neighbors and, five times a second, decides how to speed up and turn. Nobody leads, yet the group lines up, keeps its spacing and turns together. These are the same rules a pigeon flock follows.</p>
+        <p>A safety layer sits under the rules. It holds altitude, keeps drones apart and inside a fence, and caps speed, so a bad decision never becomes a collision. Below that, a flight controller turns the wanted motion into thrust for the four motors, the way PX4 does on the real drone.</p>
+      </div>
+
+      <div class="videos">
+        <figure>
+          <video controls preload="metadata" playsinline poster="images/poster_x690_wind.jpg" width="1280" height="720">
+            <source src="video/x690_flock_wind.mp4" type="video/mp4">
+          </video>
+          <figcaption>Eight X690s in 8 m/s wind with 4 m/s gusts. Each one leans into the wind (blue arrow) and the flock holds together.</figcaption>
+        </figure>
+        <div class="side">
+          <figure>
+            <video controls preload="metadata" playsinline poster="images/poster_falcon.jpg" width="1280" height="720">
+              <source src="video/x500_flock_falcon_demo.mp4" type="video/mp4">
+            </video>
+            <figcaption>A "falcon" dives at the flock. The drones scatter and regroup, as pigeons do.</figcaption>
+          </figure>
+          <figure>
+            <video controls preload="metadata" playsinline poster="images/poster_x500_wind.jpg" width="1280" height="720">
+              <source src="video/x500_flock_wind.mp4" type="video/mp4">
+            </video>
+            <figcaption>The earlier X500 in the same wind, for comparison.</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <p class="flock-note">The rules can be replaced with a learned model. The repository includes a script that turns GPS tracks of real pigeon flocks into "what the bird sees, what it does" training pairs, in the same format the simulation uses. A model trained on pigeons plugs straight into the simulator.</p>
+
+      <div class="table-scroll">
+        <table>
+          <caption>Flock of 8 drones in 8 m/s wind with 4 m/s gusts, 32 seconds (MuJoCo)</caption>
+          <thead><tr><th scope="col"></th><th scope="col" class="num">X500</th><th scope="col" class="num">X690</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Crashed</th><td class="num">0 of 8</td><td class="num">0 of 8</td></tr>
+            <tr><th scope="row">Flock order after 15 s (1 = all fly the same way)</th><td class="num">0.998</td><td class="num">0.992</td></tr>
+            <tr><th scope="row">Nearest neighbor on average</th><td class="num">2.20 m</td><td class="num">2.95 m</td></tr>
+            <tr><th scope="row">Closest approach</th><td class="num">1.65 m</td><td class="num">2.15 m</td></tr>
+            <tr><th scope="row">Tilt, mean and max</th><td class="num">15.9° / 30.7°</td><td class="num">17.9° / 33.7°</td></tr>
+            <tr><th scope="row">Power and time on the battery</th><td class="num">not modeled</td><td class="num hl">372 W, 44 min</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="wind" aria-labelledby="wind-h">
+    <div class="wrap">
+      <div class="prose">
+        <h2 id="wind-h">Wind and landing</h2>
+        <p>A single drone tries to hold a point at 4 m while the wind blows from the side with gusts and turbulence. The controller estimates the wind and leans against it, like the velocity integrator in PX4. The limit comes from how far the drone is allowed to tilt.</p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption>Strongest side wind in which the drone still holds its point</caption>
+          <thead><tr><th scope="col">Tilt limit</th><th scope="col" class="num">X500</th><th scope="col" class="num">X690</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">35°, as in the flock simulation</th><td class="num">14 m/s</td><td class="num hl">16 m/s</td></tr>
+            <tr><th scope="row">45°, the PX4 default</th><td class="num">18 m/s</td><td class="num hl">20 m/s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="prose">
+        <p style="margin-top:18px">Turning the nose into the wind, as a bird does, cuts the drift: at 16 m/s the X690 wanders 0.8 m on average instead of 1.2 m.</p>
+        <h3>Landing</h3>
+        <p>In a hard landing with the motors off, touching down at 2 m/s, neither drone flips. Moving along the skis, the X690 simply rolls out on its wheels. Drifting sideways at 2 m/s it tilts up to 39°, because the legs stand close together to leave room for the battery. The fix is procedural: land without sideways drift, which PX4's Land and Position modes already do.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="brain" aria-labelledby="brain-h">
+    <div class="wrap">
+      <div class="prose">
+        <h2 id="brain-h">The onboard brain</h2>
+        <p>The drone thinks with JiRack Ternary Precision 8B, a language model by CMSManhattan built for tool calling and robotics. Its 8.08 billion weights are ternary, each one −1, 0 or +1, so the recommended GGUF file is only 2.56 GB and fits on the Jetson. It runs offline through llama.cpp, so the drone needs no internet link to think.</p>
+        <p>The model plans; it never flies. It turns a plain-language order, such as "form a line and sweep the field", into calls to a short list of drone tools, and every call passes a safety check before anything moves.</p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption>Who does what, from slowest to fastest</caption>
+          <thead><tr><th scope="col">Layer</th><th scope="col">Runs on</th><th scope="col">How often</th><th scope="col">Job</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">JiRack 8B</th><td>Jetson</td><td>every few seconds</td><td>Understands orders and picks tools: take off, set formation, go to, land, return home</td></tr>
+            <tr><th scope="row">Safety check</th><td>Jetson</td><td>every tool call</td><td>Rejects calls outside the geofence, battery or altitude limits</td></tr>
+            <tr><th scope="row">Flock rules</th><td>Jetson</td><td>10–50 Hz</td><td>Keeps spacing and heading with neighbors</td></tr>
+            <tr><th scope="row">PX4</th><td>Pixhawk</td><td>50 Hz – 1 kHz</td><td>Holds attitude and position, compensates wind, runs failsafes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="prose">
+        <p style="margin-top:18px">In CMSManhattan's tool-calling test the model got 113 of 117 calls right (96.6%). It sometimes calls a tool when none fits, which is exactly why the safety check sits between the model and the flight controller. Speed on the Jetson is still to be measured.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="try" aria-labelledby="try-h">
+    <div class="wrap">
+      <div class="prose">
+        <h2 id="try-h">Run the simulation</h2>
+        <p>The flock simulation, the wind test and the landing test are in this repository. They need Python 3.10 or newer.</p>
+      </div>
+<pre class="cmd"><code>pip install mujoco numpy imageio imageio-ffmpeg
+python simulation/drone_flock_sim.py --drone x690 --wind 8 --gust 4 --turb 1.2 --yaw air --video x690.mp4
+python simulation/wind_test.py --drone x690
+python simulation/landing_test.py --drone x690</code></pre>
+      <div class="prose">
+        <p>On a Linux server without a display, put <code>MUJOCO_GL=egl</code> before the command. To plug in your own model, pass <code>--policy my_model.py:MyPolicy</code>; the observation and action format is described at the top of <code>drone_flock_sim.py</code>.</p>
+      </div>
+
+      <h3>In this repository</h3>
+      <ul class="files">
+        <li><a href="article/one_smooth_skin_article_en.pdf">article/one_smooth_skin_article_en.pdf</a><span>The full article: skin, endurance, flock and onboard brain, 6 pages.</span></li>
+        <li><a href="simulation/drone_flock_sim.py">simulation/drone_flock_sim.py</a><span>MuJoCo flock simulation with wind, gusts, turbulence and a "falcon".</span></li>
+        <li><a href="simulation/wind_test.py">simulation/wind_test.py</a> and <a href="simulation/landing_test.py">simulation/landing_test.py</a><span>Single-drone wind hold and hard-landing tests.</span></li>
+        <li><a href="simulation/results_x690.txt">simulation/results_x690.txt</a><span>Summary of all simulation results, with the raw tables next to it.</span></li>
+        <li><a href="pigeon_pairs/README.md">pigeon_pairs/</a><span>Builds training pairs from real pigeon flock GPS tracks (data downloaded from Zenodo).</span></li>
+        <li><a href="images/hero.png">images/</a> and <a href="video/x690_flock_wind.mp4">video/</a><span>Renderings and simulation videos shown on this page.</span></li>
+      </ul>
+
+      <div class="status">
+        <p><strong>Where the project stands.</strong> The drone exists as a checked 3D model and in simulation: every part closes into a printable solid, no two parts collide at rest or with the landing gear compressed, and the skin has no sharp joints. Strength, vibration, fit on real tubes and real wind loads are not tested yet. Test prints and first flights come next.</p>
+        <p>The figures on this page come from models with estimated coefficients, not from flight tests.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Copyright © 2026 Konstantin Grabko. All rights reserved. Printable parts, CAD sources and build documentation are not published.</p>
+    <p>The simulation downloads the Skydio X2 model from <a href="https://github.com/google-deepmind/mujoco_menagerie">MuJoCo Menagerie</a> (Apache 2.0). Pigeon flight data: Papadopoulou et al. (2022), <a href="https://zenodo.org/records/6027115">Zenodo record 6027115</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>
