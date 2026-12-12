@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>X690 long-endurance flocking quadcopter</title>
-<meta name="description" content="A 690 mm quadcopter with one smooth skin, 43 minutes of estimated hover time and flock behavior learned from pigeons. Design, renders, MuJoCo simulation and results.">
-<meta property="og:title" content="X690: a long-endurance flocking quadcopter">
+<title>JiRack Drone X690</title>
+<meta name="description" content="JiRack Drone X690: a 690 mm quadcopter with one smooth skin, 43 minutes of estimated hover time and flock behavior learned from pigeons. Design, renders, MuJoCo simulation and results.">
+<meta property="og:title" content="JiRack Drone X690: a long-endurance flocking quadcopter">
 <meta property="og:description" content="One smooth skin, about 43 minutes of hover, and a flock that flies by bird rules.">
 <meta property="og:image" content="images/hero.png">
 <meta name="author" content="Konstantin Grabko">
@@ -83,6 +83,16 @@ a:hover { text-decoration-thickness: 2px; }
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: clamp(20px, 4vw, 56px);
   align-items: center;
+}
+.wordmark .brand {
+  display: block;
+  font-variation-settings: "wdth" 100;
+  font-weight: 650;
+  font-size: 0.24em;
+  line-height: 1.1;
+  letter-spacing: 0;
+  margin: 0 0 0.18em 0.06em;
+  color: var(--rain);
 }
 .wordmark {
   margin: 0;
@@ -232,7 +242,7 @@ footer { margin-top: clamp(56px, 9vw, 110px); padding: 26px 0 40px; border-top: 
   <div class="wrap">
     <div class="hero-grid">
       <div>
-        <h1 class="wordmark">X690</h1>
+        <h1 class="wordmark"><span class="brand">JiRack Drone</span> X690</h1>
         <p class="lede">A quadcopter that stays up for about 43 minutes, flies through rain, and moves in a flock the way pigeons do.</p>
         <p class="byline">Designed by Konstantin Grabko. Design and simulation stage, 2026.</p>
         <ul class="jump">
