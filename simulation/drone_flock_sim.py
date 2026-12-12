@@ -3,7 +3,7 @@
 drone_flock_sim.py: a quadcopter flock in MuJoCo that follows "bird" rules.
 
 Drone: Skydio X2 from MuJoCo Menagerie (Apache-2.0), ~1.3 kg, ~46 cm diagonal,
-close in size to the Holybro X500. Each drone is driven by three layers:
+close in size to an X500-class quadcopter. Each drone is driven by three layers:
 
   1. POLICY (your AI model or the built-in "bird" rules) looks at its
      neighbors the way a pigeon does in pigeon_pairs.py and every 0.2 s outputs
@@ -32,7 +32,7 @@ Usage:
     python drone_flock_sim.py --wind 6 --gust 3 --turb 1 --video wind.mp4   # 6 m/s wind with gusts
     python drone_flock_sim.py --drone x690 --wind 8 --gust 4 --turb 1.2 --yaw air --video x690.mp4
                             # long-endurance drone: 690 mm frame, 18" props, Li-ion 6S3P, 3.9 kg;
-                            # the summary also gives power and flight time on the battery (T-Motor MN5006 + P18x6.1 test data)
+                            # the summary also gives power and flight time on the battery (motor bench data for a 5006-class motor with an 18x6.1 prop)
 
 Motor model: thrust follows the command with a lag (X500 0.03 s, X690 0.07 s: the 18" prop is heavier).
 
@@ -62,7 +62,7 @@ except ImportError:
     sys.exit("MuJoCo is required: pip install mujoco")
 
 # ---------------------------------------------------------------- drone parameters
-# X500: a Holybro X500 V2 class quadcopter. Sizes from Holybro (wheelbase
+# X500: the earlier X500-class quadcopter. Sizes of a typical X500-class kit (wheelbase
 # 500 mm, 1045 props, 215 mm landing gear); mass, thrust and prop torque are ESTIMATES,
 # replace them with measurements of your own drone (--mass, --thrust-max).
 # Motor order as in PX4 Quadrotor X: 1 front right, 2 rear left,
@@ -71,14 +71,14 @@ _A = 0.5 / 2 / np.sqrt(2)                               # 0.177 m from center on
 _B = 0.69 / 2 / np.sqrt(2)                              # X690: 0.244 m
 DRONES = {
     "x500": dict(
-        title="X500 (Holybro X500 V2, estimated parameters)",
+        title="X500 (X500-class, estimated parameters)",
         rotor_pos=np.array([[_A, -_A, .03], [-_A, _A, .03], [_A, _A, .03], [-_A, -_A, .03]]),
         yaw_coef=np.array([-.016, -.016, .016, .016]),   # yaw torque per 1 N of thrust, m (estimate)
-        f_max=11.0,                                       # N per motor (estimate for 2216 KV920 + 1045 on 4S)
+        f_max=11.0,                                       # N per motor (estimate for a 2216-class 920 KV motor + 10x4.5 prop on 4S)
         start_z=0.24, mass=2.0, motor_tau=0.03),
     # X690: the second drone, reworked for long endurance: 690 mm wheelbase,
-    # T-Motor MN5006 KV300 motors, 18x6.1 props, Li-ion 6S3P. Mass 3.90 kg, estimated from the 3D model;
-    # thrust 25.7 N per motor: T-Motor test 2996 g at 23.1 V, scaled to 21.6 V (mid-discharge);
+    # 5006-class 300 KV motors, 18x6.1 props, Li-ion 6S3P. Mass 3.90 kg, estimated from the 3D model;
+    # thrust 25.7 N per motor: motor bench test 2996 g at 23.1 V, scaled to 21.6 V (mid-discharge);
     # prop torque 0.0218 N*m per 1 N of thrust, from the same test (0.21 N*m at 9.5 N, 0.63 N*m at 29.4 N).
     "x690": dict(
         title="X690 long-endurance (690 mm frame, 18\" props, Li-ion 6S3P)",
@@ -88,7 +88,7 @@ DRONES = {
         rotor_mass=0.20, prop_r=0.2286, battery=(1.355, (.10, .023, .037), -.0835),
         motor_tau=0.07, att_wn=8.0, tau_max=8.0, rotor_drag=0.30, grid=3.2, d_min=1.8, spacing=3.2,
         cda={"faired": (0.0368, 0.0473, 0.07), "bare": (0.0415, 0.0512, 0.06)},
-        # T-Motor MN5006 KV300 + P18x6.1 test data: thrust, N -> motor electrical power, W
+        # motor bench data, 5006-class 300 KV motor + 18x6.1 prop: thrust, N -> motor electrical power, W
         power=[(6.17, 48), (7.77, 66), (9.50, 87), (11.40, 112), (13.40, 139), (15.42, 170), (17.43, 204),
                (19.42, 239), (21.42, 277), (25.68, 364), (29.39, 453)],
         battery_wh=324.0 * 0.85, avionics_w=28.0),
@@ -980,11 +980,11 @@ def make_photo(args, path: str):
     A_ = _A
     parts = [   # label, note, point on the model, side
         ("GPS M10 on a mast", "arrow forward", (-.05, 0, 1.124), "left"),
-        ("2216 KV920 motor", "with a 20 A ESC on the arm", (-A_, -A_, 1.02), "left"),
+        ("2216-class 920 KV motor", "with a 20 A ESC on the arm", (-A_, -A_, 1.02), "left"),
         ("LiPo 4S battery", "3000-5000 mAh", (.07, -.024, .95), "left"),
         ("Ski landing gear, 215 mm tall", "curved tips do not catch the ground", (-.16, -.1, .815), "left"),
         ("Inflatable 70 mm wheels", "soften the touchdown and let it roll", (.07, -.138, .805), "right"),
-        ("Pixhawk 6C with PX4", "flight controller", (.02, .015, 1.028), "right"),
+        ("Pixhawk-standard controller", "PX4 flight stack", (.02, .015, 1.028), "right"),
         ("Carbon fiber frame", "144x144 mm plates, 16 mm tube arms", (A_ * .55, A_ * .55, 1.0), "right"),
         ("10-inch props (1045)", "4 pcs, 500 mm wheelbase", (A_ + .1, -A_, 1.03), "right"),
     ]
@@ -1009,7 +1009,7 @@ def make_photo(args, path: str):
     dr.rectangle([0, 0, a.width, 110], fill=(12, 16, 24, 200))
     dr.text((40, 18), "Carbon fiber X500: roughly how your drone will look", font=ttl,
             fill=(255, 255, 255, 255))
-    dr.text((40, 66), "Simplified 3D model from the simulation: shapes are approximate, sizes from Holybro, "
+    dr.text((40, 66), "Simplified 3D model from the simulation: shapes are approximate, sizes of an X500-class kit, "
                       "mass about 2 kg (estimate)", font=small, fill=(205, 214, 226, 255))
     Image.alpha_composite(img, layer).convert("RGB").save(path)
 

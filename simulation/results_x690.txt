@@ -1,7 +1,7 @@
 Flock simulation for the long-endurance drone (X690)
 ====================================================
 
-X690: 690 mm frame, T-Motor MN5006 KV300 motors, 18x6.1 props, Li-ion 6S3P, 3.90 kg, thrust up to 4 x 25.7 N
+X690: 690 mm frame, 5006-class 300 KV motors, 18x6.1 props, Li-ion 6S3P, 3.90 kg, thrust up to 4 x 25.7 N
 (mid-discharge). X500: the earlier drone from the simulation, 2.1 kg, thrust up to 4 x 11 N (estimate).
 Both models run in the same simulator version (motor lag 0.03 / 0.07 s, attitude loop 12 / 8 rad/s).
 This is a model with estimated coefficients (rotor drag, body Cd*S), not a flight test.

@@ -12,7 +12,7 @@ gusts are 35% of the mean wind, turbulence 12%. Compared:
     python wind_test.py                       # X500 (first drone, estimated parameters)
     python wind_test.py --drone x690          # long-endurance drone: 690 mm frame, 18" props, Li-ion
     python wind_test.py --rotor-drag 0.4      # if the props brake harder than estimated
-For the X690 it also prints power and flight time on the battery in that wind (from T-Motor test data).
+For the X690 it also prints power and flight time on the battery in that wind (from motor bench data).
 
 This is a model with estimated coefficients, not a flight test. It shows where the limit is and what moves it.
 """

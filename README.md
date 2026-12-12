@@ -60,12 +60,13 @@ enough spare thrust for wind and rain even at the end of the pack.
 | | |
 | --- | --- |
 | Frame | 690 mm motor to motor |
-| Motors and props | T-Motor MN5006 KV300, 18 × 6.1 inch carbon props |
+| Motors and props | 5006-class 300 KV outrunners, 18 × 6.1 inch carbon props |
 | Battery | Li-ion 6S3P, eighteen 21700 cells, 324 Wh |
 | Mass | about 3.9 kg ready to fly |
 | Thrust to weight | 2.7 at mid-discharge, 2.1 at the end |
 | Hover power | about 380 W |
-| Onboard computer | NVIDIA Jetson, plus a Pixhawk flight controller running PX4 |
+| Onboard computer | NVIDIA Jetson, plus a Pixhawk-standard flight controller running PX4 |
+| Sourcing | Parts are specified by class, not brand, so the drone can be built from NDAA-compliant components |
 
 ![Cutaway of an arm: the motor sits on a printed mount at the end of a carbon tube, and the speed controller lies inside the arm fairing](images/motor_closeup.png)
 
@@ -129,9 +130,10 @@ and Position modes already do.
 
 ## The onboard brain
 
-The drone thinks with JiRack Ternary Precision 8B, a language model by CMSManhattan built for tool calling and
-robotics. Its 8.08 billion weights are ternary, each one −1, 0 or +1, so the recommended GGUF file is only 2.56 GB
-and fits on the Jetson. It runs offline through llama.cpp, so the drone needs no internet link to think.
+The drone plans with JiRack Federal, a language model from CMSManhattan built for robot task planning, robot action
+calls and tool calling. It has about 9 billion parameters, was made for US federal research programs such as SBIR,
+and has dedicated robot task and action tokens. It runs locally through llama.cpp on the Jetson, so the drone needs
+no internet link to think.
 
 The model plans; it never flies. It turns a plain-language order, such as "form a line and sweep the field", into
 calls to a short list of drone tools, and every call passes a safety check before anything moves.
@@ -140,14 +142,14 @@ calls to a short list of drone tools, and every call passes a safety check befor
 
 | Layer | Runs on | How often | Job |
 | --- | --- | --- | --- |
-| JiRack 8B | Jetson | every few seconds | Understands orders and picks tools: take off, set formation, go to, land, return home |
+| JiRack Federal | Jetson | every few seconds | Understands orders and picks tools: take off, set formation, go to, land, return home |
 | Safety check | Jetson | every tool call | Rejects calls outside the geofence, battery or altitude limits |
 | Flock rules | Jetson | 10–50 Hz | Keeps spacing and heading with neighbors |
-| PX4 | Pixhawk | 50 Hz – 1 kHz | Holds attitude and position, compensates wind, runs failsafes |
+| PX4 | Flight controller | 50 Hz – 1 kHz | Holds attitude and position, compensates wind, runs failsafes |
 
-In CMSManhattan's tool-calling test the model got 113 of 117 calls right (96.6%). It sometimes calls a tool when
-none fits, which is exactly why the safety check sits between the model and the flight controller. Speed on the
-Jetson is still to be measured.
+Like any language model, it can make mistakes, especially in actions that move machines. That is exactly why the
+safety check sits between the model and the flight controller. Its evaluation results and its speed on the Jetson
+are still to be published.
 
 ## Run the simulation
 

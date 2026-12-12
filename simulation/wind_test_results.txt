@@ -1,4 +1,4 @@
-X500 (Holybro X500 V2, estimated parameters): holds a point at 4 m, side wind + 35% gusts + 12% turbulence, 30 s; thrust up to 44 N, rotor drag 0.25 1/s (estimate)
+X500 (X500-class, estimated parameters): holds a point at 4 m, side wind + 35% gusts + 12% turbulence, 30 s; thrust up to 44 N, rotor drag 0.25 1/s (estimate)
 
 faired, wind compensation
    wind, m/s    drift, m (mean/max)     tilt, deg (mean/max)   motors saturated
