@@ -1,4 +1,4 @@
-# X690
+# JiRack Drone X690
 
 **A quadcopter that stays up for about 43 minutes, flies through rain, and moves in a flock the way pigeons do.**
 
