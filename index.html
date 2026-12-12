@@ -319,12 +319,13 @@ footer { margin-top: clamp(56px, 9vw, 110px); padding: 26px 0 40px; border-top: 
         <div>
           <ul class="facts" aria-label="Key figures">
             <li><b>Frame</b><span>690 mm motor to motor</span></li>
-            <li><b>Motors and props</b><span>T-Motor MN5006 KV300, 18 × 6.1 inch carbon props</span></li>
+            <li><b>Motors and props</b><span>5006-class 300 KV outrunners, 18 × 6.1 inch carbon props</span></li>
             <li><b>Battery</b><span>Li-ion 6S3P, eighteen 21700 cells, 324 Wh</span></li>
             <li><b>Mass</b><span>about 3.9 kg ready to fly</span></li>
             <li><b>Thrust to weight</b><span>2.7 at mid-discharge, 2.1 at the end</span></li>
             <li><b>Hover power</b><span>about 380 W</span></li>
-            <li><b>Onboard computer</b><span>NVIDIA Jetson, plus a Pixhawk flight controller running PX4</span></li>
+            <li><b>Onboard computer</b><span>NVIDIA Jetson, plus a Pixhawk-standard flight controller running PX4</span></li>
+            <li><b>Sourcing</b><span>Parts are specified by class, not brand, so the drone can be built from NDAA-compliant components</span></li>
           </ul>
           <figure class="wide">
             <img src="images/motor_closeup.png" width="2000" height="760" loading="lazy" alt="Cutaway of an arm: the motor sits on a printed mount at the end of a carbon tube, and the speed controller lies inside the arm fairing.">
@@ -413,23 +414,35 @@ footer { margin-top: clamp(56px, 9vw, 110px); padding: 26px 0 40px; border-top: 
     <div class="wrap">
       <div class="prose">
         <h2 id="brain-h">The onboard brain</h2>
-        <p>The drone thinks with JiRack Ternary Precision 8B, a language model by CMSManhattan built for tool calling and robotics. Its 8.08 billion weights are ternary, each one −1, 0 or +1, so the recommended GGUF file is only 2.56 GB and fits on the Jetson. It runs offline through llama.cpp, so the drone needs no internet link to think.</p>
-        <p>The model plans; it never flies. It turns a plain-language order, such as "form a line and sweep the field", into calls to a short list of drone tools, and every call passes a safety check before anything moves.</p>
+        <p>The drone plans with a language model from CMSManhattan that runs on the Jetson itself, with no internet link. There are two models, both built for tool calling and robotics.</p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption>Two planner models</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">What it is</th><th scope="col">Measured so far</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">JiRack Precision</th><td>Ternary weights, each one −1, 0 or +1, so the recommended GGUF file is only 2.56 GB. Runs offline through llama.cpp.</td><td>113 of 117 tool calls right (96.6%) in CMSManhattan's tool-calling test</td></tr>
+            <tr><th scope="row">JiRack Federal</th><td>About 9 billion parameters, made for US federal research programs such as SBIR, with dedicated robot task and action tokens. Runs locally through llama.cpp.</td><td>Results to be published</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="prose">
+        <p style="margin-top:18px">Either model plans; neither flies. It turns a plain-language order, such as "form a line and sweep the field", into calls to a short list of drone tools, and every call passes a safety check before anything moves.</p>
       </div>
       <div class="table-scroll">
         <table>
           <caption>Who does what, from slowest to fastest</caption>
           <thead><tr><th scope="col">Layer</th><th scope="col">Runs on</th><th scope="col">How often</th><th scope="col">Job</th></tr></thead>
           <tbody>
-            <tr><th scope="row">JiRack 8B</th><td>Jetson</td><td>every few seconds</td><td>Understands orders and picks tools: take off, set formation, go to, land, return home</td></tr>
+            <tr><th scope="row">JiRack Precision or Federal</th><td>Jetson</td><td>every few seconds</td><td>Understands orders and picks tools: take off, set formation, go to, land, return home</td></tr>
             <tr><th scope="row">Safety check</th><td>Jetson</td><td>every tool call</td><td>Rejects calls outside the geofence, battery or altitude limits</td></tr>
             <tr><th scope="row">Flock rules</th><td>Jetson</td><td>10–50 Hz</td><td>Keeps spacing and heading with neighbors</td></tr>
-            <tr><th scope="row">PX4</th><td>Pixhawk</td><td>50 Hz – 1 kHz</td><td>Holds attitude and position, compensates wind, runs failsafes</td></tr>
+            <tr><th scope="row">PX4</th><td>Flight controller</td><td>50 Hz – 1 kHz</td><td>Holds attitude and position, compensates wind, runs failsafes</td></tr>
           </tbody>
         </table>
       </div>
       <div class="prose">
-        <p style="margin-top:18px">In CMSManhattan's tool-calling test the model got 113 of 117 calls right (96.6%). It sometimes calls a tool when none fits, which is exactly why the safety check sits between the model and the flight controller. Speed on the Jetson is still to be measured.</p>
+        <p style="margin-top:18px">JiRack Precision sometimes calls a tool when none fits, which is exactly why the safety check sits between the model and the flight controller. Speed on the Jetson is still to be measured for both models.</p>
       </div>
     </div>
   </section>
