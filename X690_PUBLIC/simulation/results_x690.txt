@@ -1,0 +1,40 @@
+Flock simulation for the long-endurance drone (X690)
+====================================================
+
+X690: 690 mm frame, T-Motor MN5006 KV300 motors, 18x6.1 props, Li-ion 6S3P, 3.90 kg, thrust up to 4 x 25.7 N
+(mid-discharge). X500: the earlier drone from the simulation, 2.1 kg, thrust up to 4 x 11 N (estimate).
+Both models run in the same simulator version (motor lag 0.03 / 0.07 s, attitude loop 12 / 8 rad/s).
+This is a model with estimated coefficients (rotor drag, body Cd*S), not a flight test.
+
+Flock of 8 drones, wind 8 m/s, gusts 4 m/s, turbulence 1.2 m/s, nose into the wind, 32 s
+                                   X500              X690
+  crashed                          0 of 8            0 of 8
+  flock order after 15 s           0.998             0.992
+  closest approach                 1.65 m            2.15 m             (X690 span with props is 1.15 m)
+  nearest neighbor on average      2.20 m            2.95 m             (X690 keeps 3.2 m spacing, never closer than 1.8 m)
+  tilt mean / max                  15.9 / 30.7 deg   17.9 / 33.7 deg
+  motors at thrust limit           0%                0%
+  power / time on the battery      -                 372 W / 44 min
+
+Calm flock, 40 s (X690): 0 of 8 crashed, order 0.978, nearest neighbor 2.95 m, closest 1.68 m,
+power 393 W (turns and accelerations): 42 min on the battery; pure hover 379 W: 44 min.
+
+One drone holds a point at 4 m, side wind + 35% gusts + 12% turbulence (wind_test.py)
+  tilt limit 35 deg (as in the flock simulation):
+    X500 holds up to 14 m/s (drift up to 1.6 m), is blown away at 16 m/s
+    X690 holds up to 16 m/s (drift 1.2 m on average, up to 4.4 m), is blown away at 18 m/s;
+         nose into the wind at 16 m/s: 0.8 / 2.7 m
+  tilt limit 45 deg (PX4 default):
+    X500 holds up to 18 m/s, is blown away at 20 m/s
+    X690 holds up to 20 m/s (drift 0.8 / 3.1 m)
+  X690 power in the model: 380 W in calm air, 352-365 W in 8-16 m/s wind (a prop in oncoming flow
+  works a little easier; the model treats this roughly), i.e. 44-47 min; in real gusts count on no more than 44 min.
+
+Hard landing, motors off, touchdown ~2 m/s down (landing_test.py, landing gear without shock absorbers)
+  along the skis up to 3 m/s: neither drone flips, the X690 rolls 2-6 m on its wheels
+  sideways 2 m/s: X500 tilts 4 deg, X690 39 deg (X690 legs at +/-58 mm, X500 at +/-100 mm), no flip
+  sideways 3 m/s: X500 63 deg, X690 42 deg, neither flips
+  -> land the X690 without sideways drift (PX4 Position or Land mode already does this).
+
+Files: ../video/x690_flock_wind.mp4, metrics_wind_x690.json, metrics_calm_x690.json, metrics_wind_x500.json,
+wind_test_results_x690.txt, wind_test_results.txt, landing_test_results_x690.txt, landing_test_results.txt.
